@@ -102,6 +102,23 @@ CLASS ltcl_test IMPLEMENTATION.
                   t_params    = VALUE #( ( n = `z2ui5-bundle` v = `cc` )
                                          ( n = `z2ui5-version` v = `0123abcd` ) ) ) ).
 
+    " a stylesheet of the community controls is CSS, their scripts are not
+    cl_abap_unit_assert=>assert_equals(
+        exp = `text/css; charset=UTF-8`
+        act = z2ui5_cl_http_con_handler=>get_content_type(
+                  method      = `GET`
+                  status_code = 200
+                  t_params    = VALUE #( ( n = `z2ui5-bundle` v = `cci` )
+                                         ( n = `z2ui5-name` v = `lib/Chart.CSS` ) ) ) ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = `application/javascript; charset=UTF-8`
+        act = z2ui5_cl_http_con_handler=>get_content_type(
+                  method      = `GET`
+                  status_code = 200
+                  t_params    = VALUE #( ( n = `z2ui5-bundle` v = `cci` )
+                                         ( n = `z2ui5-name` v = `lib/chart.umd.js` ) ) ) ).
+
     " a failed bundle request is still an error text
     cl_abap_unit_assert=>assert_equals(
         exp = `text/plain; charset=UTF-8`
