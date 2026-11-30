@@ -3,17 +3,17 @@
 [![abap2UI5-addons](https://img.shields.io/badge/abap2UI5--addons-connector-1873b4)](https://github.com/abap2UI5-addons)
 [![ABAP](https://img.shields.io/badge/ABAP-Standard%20%E2%89%A5%207.50-blue)](#installation)
 [![abap2UI5](https://img.shields.io/badge/requires-abap2UI5-blue)](https://github.com/abap2UI5/abap2UI5)
-[![License](https://img.shields.io/github/license/abap2UI5-addons/http-connector)](LICENSE)
+[![License](https://img.shields.io/github/license/abap2UI5-addons/connector-http)](LICENSE)
 <br>
-[![CI](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/http-connector/ci.yaml?branch=standard&label=CI)](https://github.com/abap2UI5-addons/http-connector/actions/workflows/ci.yaml)
-[![ABAP 7.02](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/http-connector/ci-702.yaml?branch=standard&label=ABAP%207.02)](https://github.com/abap2UI5-addons/http-connector/actions/workflows/ci-702.yaml)
+[![CI](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/connector-http/ci.yaml?branch=standard&label=CI)](https://github.com/abap2UI5-addons/connector-http/actions/workflows/ci.yaml)
+[![ABAP 7.02](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/connector-http/ci-702.yaml?branch=standard&label=ABAP%207.02)](https://github.com/abap2UI5-addons/connector-http/actions/workflows/ci-702.yaml)
 
 **Remotely call abap2UI5 apps via HTTP.** The browser talks to a consumer
 system, which forwards every request through an SM59 destination to the
 source system where the abap2UI5 apps run. For landscapes where users should
 reach the apps of another system through one entry point.
 
-> Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org). Documentation: [abap2ui5-addons.github.io/http-connector](https://abap2ui5-addons.github.io/http-connector/).
+> Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org). Documentation: [abap2ui5-addons.github.io/connector-http](https://abap2ui5-addons.github.io/connector-http/).
 
 ```
 Browser ── GET/POST ──> Consumer System                    Source System
@@ -30,7 +30,7 @@ The http-connector puts a thin ICF handler on the consumer system that passes
 each roundtrip on to the source system - the apps themselves stay where they
 are and run unchanged.
 
-Same approach as the [rfc-connector](https://github.com/abap2UI5-addons/rfc-connector),
+Same approach as the [rfc-connector](https://github.com/abap2UI5-addons/connector-rfc),
 just with an HTTP connection instead of RFC.
 
 ## Installation
@@ -115,7 +115,7 @@ the response. All abap2UI5 apps run on the source system.
 
 * **Stateless apps only.** A stateful app (`client->set_session_stateful( )`) needs the ICF session of the system the app runs on; the consumer opens a new HTTP connection per request and does not forward the `sap-contextid` header the frontend uses to address that session. Apps keeping their state in the draft table — the abap2UI5 default — work unchanged.
 * **The consumer forwards method, body, query string and status — not headers, and not its path.** Everything abap2UI5 needs for a roundtrip travels in the body and the query; a request header an app reads through the user exit on the source system does not, and the exit sees the path of the source node `/sap/bc/z2ui5_http_srv`.
-* **Response headers are the consumer's own.** Only body and status come back from the source system, so the consumer sets the response headers the way abap2UI5 does by default: the content type (page, bundle, JSON roundtrip, plain-text error), the cache policy (the page and the bundles revalidated, everything else `no-store`) and the default security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Resource-Policy`). Security headers a user exit adds on the source system do not reach the browser - change them in `Z2UI5_CL_HTTP_CON_HANDLER` (`get_security_headers`) as well - and the page and the bundles have no ETag, so a reload fetches them again instead of getting a 304.
+* **Response headers are the consumer's own.** Only body and status come back from the source system, so the consumer sets the response headers the way abap2UI5 does by default: the content type (page, bundle, community-controls stylesheet, JSON roundtrip, plain-text error), the cache policy (the page and the bundles revalidated, everything else `no-store`) and the default security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Resource-Policy`). Security headers a user exit adds on the source system do not reach the browser - change them in `Z2UI5_CL_HTTP_CON_HANDLER` (`get_security_headers`) as well - and the page and the bundles have no ETag, so a reload fetches them again instead of getting a 304.
 
 ### Troubleshooting
 

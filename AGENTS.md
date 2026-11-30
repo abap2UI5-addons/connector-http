@@ -57,9 +57,10 @@ the weekly scheduled run exists to notice.
 
 The forwarded call is the other half, and it lives here
 (`z2ui5_cl_http_con_handler=>call_source`, on `if_http_client`). The framework
-never calls another server, so the core keeps no HTTP client for the connector
-(it carried one, `z2ui5_cl_ui5_util_http=>client_request`, which the connector
-called before). The two
+never calls another server, so the connector does not borrow the outbound
+helpers `z2ui5_cl_ui5_util_http` still carries (`client_create`,
+`client_call`, `client_request` - the last one the connector called
+before). The two
 kernel classes that abaplint's dependency set does not have -
 `cl_http_client` for the create, `cl_abap_conv_in_ce` for a body without a
 charset - are named dynamically; everything else is typed.
@@ -155,6 +156,6 @@ runtime, the way abap2UI5 tests itself: `npm run unit`
 (`.github/scripts/unit.mjs`) copies the packages into a checkout of
 abap2UI5's `main`, downports, transpiles and runs the tests of the classes
 starting with `z2ui5_cl_http_con`. It fails when no test ran. The tests cover
-what runs without a system - today `get_content_type` and `get_header_fields`
-of the consumer handler;
+what runs without a system - today `get_content_type`, `get_header_fields`,
+`get_error_response` and `append_query` of the consumer handler;
 the HTTP call itself stays untested offline.

@@ -66,6 +66,12 @@ CLASS z2ui5_cl_http_con_handler DEFINITION
     " bundles instead of the page (?z2ui5-bundle, ?z2ui5-bundle=cc, ...) -
     " the name z2ui5_cl_ui5_http_handler gives it, which keeps it private.
     CONSTANTS c_bundle_param TYPE string VALUE `z2ui5-bundle`.
+    " ...with the value that asks for a file of the community controls
+    " (?z2ui5-bundle=cci&z2ui5-name=<name>), and the parameter naming the
+    " file - a stylesheet among them has to go out as text/css, under
+    " nosniff a <link rel="stylesheet"> refuses anything else
+    CONSTANTS c_bundle_cci TYPE string VALUE `cci`.
+    CONSTANTS c_bundle_name TYPE string VALUE `z2ui5-name`.
 
     " The response headers of the source system do not come back with the
     " forwarded call - only body and status do - so the consumer node, the
@@ -86,8 +92,9 @@ CLASS z2ui5_cl_http_con_handler DEFINITION
         VALUE(result) TYPE z2ui5_if_client=>ty_t_name_value.
 
     " The cases the framework distinguishes: an error body is plain text (it
-    " may quote the app name back - never rendered as markup), a bundle is
-    " JavaScript, the page is HTML, every other successful roundtrip is the
+    " may quote the app name back - never rendered as markup), a stylesheet
+    " of the community controls is CSS, any other bundle is JavaScript, the
+    " page is HTML, every other successful roundtrip is the
     " model JSON.
     CLASS-METHODS get_content_type
       IMPORTING
@@ -326,8 +333,17 @@ CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
 
     " the names come lower-cased from the query parser - the framework's own
     " check of the bundle parameter reads them the same way
+    DATA lv_css TYPE abap_bool.
+    IF line_exists( t_params[ n = c_bundle_param v = c_bundle_cci ] ). "#EC CI_SORTSEQ
+      ASSIGN t_params[ n = c_bundle_name ] TO FIELD-SYMBOL(<ls_name>). "#EC CI_SORTSEQ
+      IF <ls_name> IS ASSIGNED AND <ls_name>-v CP `*.css`.
+        lv_css = abap_true.
+      ENDIF.
+    ENDIF.
+
     result = COND #( WHEN status_code >= 400 THEN `text/plain; charset=UTF-8`
                      WHEN method <> `GET`    THEN `application/json; charset=UTF-8`
+                     WHEN lv_css = abap_true THEN `text/css; charset=UTF-8`
                      WHEN line_exists( t_params[ n = c_bundle_param ] ) "#EC CI_SORTSEQ
                                              THEN `application/javascript; charset=UTF-8`
                      ELSE `text/html; charset=UTF-8` ).
