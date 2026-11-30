@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       namespace:
-        description: "New name: ZMYUI5 (max. 10 characters) or a registered namespace /CA2UI5/ (max. 10 with both slashes) - the name the abap2UI5 installation was renamed to"
+        description: "New name: ZMYUI5 or a registered namespace - at most 6 characters here, slashes included (the ICF node z2ui5_http_srv) - the name the abap2UI5 installation was renamed to"
         required: true
         type: string
         default: znamespace
