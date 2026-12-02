@@ -5,9 +5,6 @@ node_modules/
 /.rename_run.json
 .github/out/
 .unit/
-site/node_modules/
-site/.vitepress/cache/
-site/.vitepress/dist/
 build/
 
 # the shared CI template (rap-ext .github/ci/README.md): its scripts and the

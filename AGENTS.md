@@ -98,9 +98,6 @@ from `standard`:
   (`.github/abaplint/abap_702.jsonc`). Never commit to `702` by hand.
 * `build-rename` (manual, at most 6 characters), `bump-deps` (monthly; the
   template pin moves only with the `DEPS_TOKEN` secret).
-* `deploy-pages` - the template's `addon-pages.yaml` (since ci-v1.1.0) with
-  `branch: standard`: a pull request builds the site, a push to `standard`
-  deploys it.
 
 **No ABAP Cloud lint, on purpose.** Both ICF handlers implement
 `if_http_extension` (the classic ICF), which ABAP Cloud does not have -
