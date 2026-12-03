@@ -28,6 +28,6 @@ jobs:
   build-rename:
     permissions:
       contents: write
-    uses: abap2UI5-addons/rap-ext/.github/workflows/addon-build-rename.yaml@d599eb227a476d120b473ae3b707fe983ab3e441 # ci-v1.1.0
+    uses: abap2UI5-addons/rap-runtime/.github/workflows/addon-build-rename.yaml@d599eb227a476d120b473ae3b707fe983ab3e441 # ci-v1.1.0
     with:
       namespace: ${{ inputs.namespace }}
