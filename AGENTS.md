@@ -96,6 +96,10 @@ from `standard`:
 * `ci-702` - on every push to `standard` `npm run auto_downport`, a
   force-push to the branch `702`, then abaplint on that branch
   (`.github/abaplint/abap_702.jsonc`). Never commit to `702` by hand.
+* `build-namespace` - on every push to `standard` and after every
+  `ci-702`: the `/Z2UI5/` variants `standard-#z2ui5#` (from `standard`) and
+  `702-#z2ui5#` (from `702`), built with `.github/scripts/rename.mjs`. The
+  `cloud` prototype has none. Never commit to those branches by hand.
 * `build-rename` (manual, at most 6 characters), `bump-deps` (monthly; the
   template pin moves only with the `DEPS_TOKEN` secret).
 
@@ -142,8 +146,11 @@ follows from it:
   rename` takes the dependencies from the clones in `<dir>`.
 - The source side's ICF node `z2ui5_http_srv` has 14 characters, and an ICF
   node at most 15 - so this addon allows names of at most 6 characters
-  (`config.renameMaxLength` in `package.json`): `ZMYUI5` fits, `/CA2UI5/`
-  does not. Shortening the node would move the URL every consumer system has
+  (`config.renameMaxLength` in `package.json`), a namespace counting one
+  less than it has: `ZMYUI5` and `/Z2UI5/` fit, `/CA2UI5/` does not. A
+  namespace leaves the node short (abaplint moves it below a node of the
+  namespace, `/sap/bc/z2ui5/http_srv/`), so the limit is the customer
+  name's. Shortening the node would move the URL every consumer system has
   configured.
 
 ## Unit tests

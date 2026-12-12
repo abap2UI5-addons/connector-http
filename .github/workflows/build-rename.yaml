@@ -4,15 +4,16 @@ name: build-rename
 # rename_<name> - ready to pull with abapGit for a parallel installation in
 # the same SAP system (shared CI template, addon-build-rename.yaml). The name
 # is a customer name (ZMYUI5) or a registered namespace (/CA2UI5/) - for
-# this addon at most 6 characters (config.renameMaxLength in package.json:
-# the ICF node z2ui5_http_srv), which rename.mjs checks; rename abap2UI5 and
+# this addon at most 6 characters, a namespace one less than it has with its
+# slashes (config.renameMaxLength in package.json: the ICF node
+# z2ui5_http_srv), which rename.mjs checks; rename abap2UI5 and
 # every addon of the installation with the same name.
 
 on:
   workflow_dispatch:
     inputs:
       namespace:
-        description: "New name: ZMYUI5 or a registered namespace - at most 6 characters here, slashes included (the ICF node z2ui5_http_srv) - the name the abap2UI5 installation was renamed to"
+        description: "New name: ZMYUI5 or a registered namespace - at most 6 characters here, a namespace counts one less than with its slashes (the ICF node z2ui5_http_srv) - the name the abap2UI5 installation was renamed to"
         required: true
         type: string
         default: znamespace
