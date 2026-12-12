@@ -36,7 +36,7 @@ CLASS z2ui5_cl_http_con_handler DEFINITION
       IMPORTING
         !method       TYPE string
         body          TYPE string
-        !query        TYPE string
+        query        TYPE string
       RETURNING
         VALUE(result) TYPE ty_s_res.
 
@@ -47,7 +47,7 @@ CLASS z2ui5_cl_http_con_handler DEFINITION
     CLASS-METHODS append_query
       IMPORTING
         url           TYPE string
-        !query        TYPE string
+        query        TYPE string
       RETURNING
         VALUE(result) TYPE string.
 
