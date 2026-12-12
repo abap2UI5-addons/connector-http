@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_http_con_handler DEFINITION
+CLASS /z2ui5/cl_http_con_handler DEFINITION
   PUBLIC
   FINAL
   CREATE PUBLIC.
@@ -87,9 +87,9 @@ CLASS z2ui5_cl_http_con_handler DEFINITION
       IMPORTING
         !method       TYPE clike
         status_code   TYPE i
-        t_params      TYPE z2ui5_if_client=>ty_t_name_value OPTIONAL
+        t_params      TYPE /z2ui5/if_client=>ty_t_name_value OPTIONAL
       RETURNING
-        VALUE(result) TYPE z2ui5_if_client=>ty_t_name_value.
+        VALUE(result) TYPE /z2ui5/if_client=>ty_t_name_value.
 
     " The cases the framework distinguishes: an error body is plain text (it
     " may quote the app name back - never rendered as markup), a stylesheet
@@ -100,7 +100,7 @@ CLASS z2ui5_cl_http_con_handler DEFINITION
       IMPORTING
         !method       TYPE clike
         status_code   TYPE i
-        t_params      TYPE z2ui5_if_client=>ty_t_name_value OPTIONAL
+        t_params      TYPE /z2ui5/if_client=>ty_t_name_value OPTIONAL
       RETURNING
         VALUE(result) TYPE string.
 
@@ -121,22 +121,22 @@ CLASS z2ui5_cl_http_con_handler DEFINITION
     " that changes these rows there changes them here as well.
     CLASS-METHODS get_security_headers
       RETURNING
-        VALUE(result) TYPE z2ui5_if_client=>ty_t_name_value.
+        VALUE(result) TYPE /z2ui5/if_client=>ty_t_name_value.
 
 ENDCLASS.
 
 
-CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
+CLASS /z2ui5/cl_http_con_handler IMPLEMENTATION.
 
   METHOD if_http_extension~handle_request.
 
     DATA ls_res TYPE ty_s_res.
 
-    DATA(lo_server) = z2ui5_cl_ui5_util_http=>factory( server ).
+    DATA(lo_server) = /z2ui5/cl_ui5_util_http=>factory( server ).
     DATA(ls_req) = lo_server->get_req_info( ).
 
     IF ls_req-method = `POST`
-       AND z2ui5_cl_ui5_http_handler=>_check_csrf_rejected(
+       AND /z2ui5/cl_ui5_http_handler=>_check_csrf_rejected(
                active  = c_check_csrf
                origin  = lo_server->get_header_field( `origin` )
                referer = lo_server->get_header_field( `referer` )
