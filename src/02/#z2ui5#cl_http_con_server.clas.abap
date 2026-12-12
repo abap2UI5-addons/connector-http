@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_http_con_server DEFINITION
+CLASS /z2ui5/cl_http_con_server DEFINITION
   PUBLIC
   FINAL
   CREATE PUBLIC.
@@ -11,14 +11,14 @@ CLASS z2ui5_cl_http_con_server DEFINITION
 ENDCLASS.
 
 
-CLASS z2ui5_cl_http_con_server IMPLEMENTATION.
+CLASS /z2ui5/cl_http_con_server IMPLEMENTATION.
 
   METHOD if_http_extension~handle_request.
 
     " the source system runs the apps - this node is an ordinary abap2UI5
     " endpoint that happens to be called by the consumer system instead of by
     " a browser
-    z2ui5_cl_ui5_http_handler=>run( server ).
+    /z2ui5/cl_ui5_http_handler=>run( server ).
 
   ENDMETHOD.
 

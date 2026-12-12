@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_http_con_handler DEFINITION
+CLASS /z2ui5/cl_http_con_handler DEFINITION
   PUBLIC
   FINAL
   CREATE PUBLIC.
@@ -87,9 +87,9 @@ CLASS z2ui5_cl_http_con_handler DEFINITION
       IMPORTING
         !method       TYPE clike
         status_code   TYPE i
-        t_params      TYPE z2ui5_if_client=>ty_t_name_value OPTIONAL
+        t_params      TYPE /z2ui5/if_client=>ty_t_name_value OPTIONAL
       RETURNING
-        VALUE(result) TYPE z2ui5_if_client=>ty_t_name_value.
+        VALUE(result) TYPE /z2ui5/if_client=>ty_t_name_value.
 
     " The cases the framework distinguishes: an error body is plain text (it
     " may quote the app name back - never rendered as markup), a stylesheet
@@ -100,7 +100,7 @@ CLASS z2ui5_cl_http_con_handler DEFINITION
       IMPORTING
         !method       TYPE clike
         status_code   TYPE i
-        t_params      TYPE z2ui5_if_client=>ty_t_name_value OPTIONAL
+        t_params      TYPE /z2ui5/if_client=>ty_t_name_value OPTIONAL
       RETURNING
         VALUE(result) TYPE string.
 
@@ -121,26 +121,26 @@ CLASS z2ui5_cl_http_con_handler DEFINITION
     " that changes these rows there changes them here as well.
     CLASS-METHODS get_security_headers
       RETURNING
-        VALUE(result) TYPE z2ui5_if_client=>ty_t_name_value.
+        VALUE(result) TYPE /z2ui5/if_client=>ty_t_name_value.
 
 ENDCLASS.
 
 
-CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
+CLASS /z2ui5/cl_http_con_handler IMPLEMENTATION.
 
   METHOD if_http_extension~handle_request.
 
     DATA ls_res TYPE ty_s_res.
 
-    DATA lo_server TYPE REF TO z2ui5_cl_ui5_util_http.
-    DATA ls_req TYPE z2ui5_cl_ui5_util_http=>ty_s_http_req.
-    DATA temp13 TYPE z2ui5_if_client=>ty_t_name_value.
+    DATA lo_server TYPE REF TO /z2ui5/cl_ui5_util_http.
+    DATA ls_req TYPE /z2ui5/cl_ui5_util_http=>ty_s_http_req.
+    DATA temp13 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA ls_header LIKE LINE OF temp13.
-    lo_server = z2ui5_cl_ui5_util_http=>factory( server ).
+    lo_server = /z2ui5/cl_ui5_util_http=>factory( server ).
     ls_req = lo_server->get_req_info( ).
 
     IF ls_req-method = `POST`
-       AND z2ui5_cl_ui5_http_handler=>_check_csrf_rejected(
+       AND /z2ui5/cl_ui5_http_handler=>_check_csrf_rejected(
                active  = c_check_csrf
                origin  = lo_server->get_header_field( `origin` )
                referer = lo_server->get_header_field( `referer` )
@@ -314,12 +314,12 @@ CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
 
   METHOD get_header_fields.
 
-    DATA temp14 TYPE z2ui5_if_client=>ty_t_name_value.
+    DATA temp14 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp15 LIKE LINE OF temp14.
-      DATA temp16 TYPE z2ui5_if_client=>ty_s_name_value.
-      DATA temp17 TYPE z2ui5_if_client=>ty_s_name_value.
-      DATA temp18 TYPE z2ui5_if_client=>ty_s_name_value.
-      DATA temp19 TYPE z2ui5_if_client=>ty_s_name_value.
+      DATA temp16 TYPE /z2ui5/if_client=>ty_s_name_value.
+      DATA temp17 TYPE /z2ui5/if_client=>ty_s_name_value.
+      DATA temp18 TYPE /z2ui5/if_client=>ty_s_name_value.
+      DATA temp19 TYPE /z2ui5/if_client=>ty_s_name_value.
     CLEAR temp14.
     temp15-n = `content-type`.
     temp15-v = get_content_type( method = method
@@ -362,7 +362,7 @@ t_params = t_params ).
     " check of the bundle parameter reads them the same way
     DATA lv_css TYPE abap_bool.
     DATA temp20 LIKE sy-subrc.
-      FIELD-SYMBOLS <ls_name> TYPE z2ui5_if_client=>ty_s_name_value.
+      FIELD-SYMBOLS <ls_name> TYPE /z2ui5/if_client=>ty_s_name_value.
     DATA temp21 TYPE string.
     DATA temp1 LIKE sy-subrc.
     READ TABLE t_params WITH KEY n = c_bundle_param v = c_bundle_cci TRANSPORTING NO FIELDS.
@@ -412,7 +412,7 @@ t_params = t_params ).
 
   METHOD get_security_headers.
 
-    DATA temp22 TYPE z2ui5_if_client=>ty_t_name_value.
+    DATA temp22 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp23 LIKE LINE OF temp22.
     CLEAR temp22.
     temp23-n = `X-Content-Type-Options`.
