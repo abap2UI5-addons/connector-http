@@ -28,7 +28,7 @@
  * After the rename it checks what abaplint does not:
  *   - the length of every renamed object (CLAS/INTF/PROG/DTEL/DOMA/TTYP 30,
  *     a transparent table 16, a message class 20, an ICF node 15, a function
- *     group 26, a function module 30)
+ *     group 26, a function module 30, a Gateway project 30)
  *   - the interface of a function module: abaplint renames a table or data
  *     element where ABAP code names it, not where the module's interface in
  *     the .fugr.xml (and the comment block abapGit writes into its source)
@@ -70,6 +70,11 @@
  *                       abaplint cannot rename yet (an object type without a
  *                       renamer, code that needs one): neither renamed nor
  *                       delivered, and every run lists it with its reason
+ *   renameLiteralsRewrite "<why>" - abaplint rewrites the original names in
+ *                       every string literal and template as well (its
+ *                       rename.literals): for code that names its own objects
+ *                       in literals and is not written by hand - the model
+ *                       provider class SEGW generates. Listed on every run
  *   renameLiterals      { "<literal>": "<why>" } - a literal the check would
  *                       report that cannot be derived yet (it names what
  *                       renameSkip keeps, or is text shown to the user):
@@ -198,8 +203,10 @@ export function renamedSource(output, root, source) {
 }
 
 // FUGR and FUNC: a function group, and its modules - abaplint renames a
-// module as FUNC, in its group (@abaplint/cli 2.120.144)
-const TYPES = "CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF|FUGR|FUNC";
+// module as FUNC, in its group (@abaplint/cli 2.120.144). IWPR, IWMO and
+// IWSV: a Gateway project, model and service; the model's registration
+// (IWOM) and the service's (IWSG) are renamed with them
+const TYPES = "CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF|FUGR|FUNC|IWPR|IWMO|IWSV";
 
 // the global.exclude pattern of one renameSkip path (below the root; a folder
 // ends with "/"). abaplint tests it against the ABSOLUTE file name, so a
@@ -241,7 +248,7 @@ export function objectOf(file) {
 // Z2UI5_S_REQUEST), where a function group file has it
 export function renameFunctionInterface(text, renames, xml) {
   if (renames.size === 0) return text;
-  const names = [...renames.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[/]/g, "\\/"));
+  const names = [...renames.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&"));
   const re = new RegExp(`(?<![A-Za-z0-9_/])(${names.join("|")})(?![A-Za-z0-9_])`, "gi");
   const swap = (part) => part.replace(re, (found) => {
     const to = renames.get(found.toUpperCase());
@@ -251,18 +258,42 @@ export function renameFunctionInterface(text, renames, xml) {
   return text.split("\n").map((line) => (line.startsWith('*"') ? swap(line) : line)).join("\n");
 }
 
-export function runConfig({ source, deps = [], skipped = [], others = [], prefix, renameOwn, own = {}, output }) {
+// the name of a Gateway model or service is its technical name, blanks and
+// a four-digit version ("Z2UI5_FOO_SRV<blanks>0001"); the catch-all would
+// carry the blanks into the new name and push the version out of its
+// column. abaplint takes the new name without them and keeps the version
+const GATEWAY = { type: "IWMO|IWSV", oldName: "^z2ui5_(\\S+) +\\d{4}$" };
+
+const CLONE_TESTS = "rename-deps/.*\\.testclasses\\.abap$";
+
+export function runConfig({ source, deps = [], skipped = [], others = [], prefix, renameOwn, own = {}, output, literals = false }) {
   const config = {
     global: {
       files: [`/${source}/**/*.*`, ...deps.map(([folder, glob]) => `/.github/abaplint/rename-deps/${folder}${glob}`)],
       ...(skipped.length > 0 ? { exclude: skipped } : {}),
+      // what the addon's lint leaves alone, the rename's checks do as well:
+      // the classes SEGW generates implement nothing of their interfaces,
+      // and noIssues names what abaplint cannot parse (dynamic EML)
+      ...Object.fromEntries(Object.entries(own.global ?? {}).filter(([key]) => key.startsWith("skipGenerated"))),
+      // the test classes of a clone test the clone, not the addon: a clone's
+      // branch head may already follow the next abap2UI5 release while the
+      // addon pins the last one (ui-toolkit's fake client without
+      // window_bind_tab next to abap2UI5 1.152.0)
+      noIssues: [...(own.global?.noIssues ?? []), CLONE_TESTS],
     },
-    // the clones' own dependencies first: abaplint takes the first definition
-    // of an object, and abap2UI5 compiles against the one it lints with
-    dependencies: [...others].sort((a, b) => b.level - a.level).map(({ level: _level, ...d }) => d),
+    // the addon's own dependencies first, then those of the clones, deeper
+    // ones later: abaplint takes the first definition of an object, and the
+    // addon's sources are what this run checks. abap2UI5 lints with less
+    // than an addon needs - steampunk-2305-api-intersect-702 next to an
+    // addon's steampunk-2305-api, open-abap-core on its 702 branch next to
+    // abaplint/deps - and the narrower one first refused a method the
+    // addon's own lint knows (get_ddic_fixed_values, applies_to_class)
+    dependencies: [...others].sort((a, b) => a.level - b.level).map(({ level: _level, ...d }) => d),
     rename: {
       output,
+      ...(literals ? { literals: true } : {}),
       patterns: [
+        { ...GATEWAY, newName: `${prefix}$1` },
         { type: TYPES, oldName: "^z2ui5_(.*)$", newName: `${prefix}$1` },
         ...(renameOwn ? [{ type: TYPES, oldName: renameOwn, newName: `${prefix}$1` }] : []),
       ],
@@ -490,6 +521,7 @@ function main() {
     renameOwn: cfg.renameOwn,
     own,
     output: OUTPUT_REL,
+    literals: cfg.renameLiteralsRewrite !== undefined,
   });
 
   // `node <the cli>` rather than node_modules/.bin/abaplint: the .bin entry
@@ -574,7 +606,7 @@ function main() {
   }
 
   const problems = [];
-  const LIMIT = { CLAS: 30, INTF: 30, PROG: 30, DTEL: 30, DOMA: 30, TTYP: 30, MSAG: 20, SICF: 15, FUGR: 26 };
+  const LIMIT = { CLAS: 30, INTF: 30, PROG: 30, DTEL: 30, DOMA: 30, TTYP: 30, MSAG: 20, SICF: 15, FUGR: 26, IWPR: 30, IWMO: 32, IWSV: 35 };
   for (const f of walk(srcOut)) {
     const o = objectOf(f);
     if (!o || !TYPES.split("|").includes(o.type)) continue;
@@ -669,6 +701,7 @@ function main() {
   // what this rename does not cover, on every run - so nobody takes it for a
   // complete one
   for (const [path, why] of Object.entries(SKIP)) console.log(`rename: not renamed ${path} - ${why}`);
+  if (cfg.renameLiteralsRewrite !== undefined) console.log(`rename: literals rewritten by abaplint - ${cfg.renameLiteralsRewrite}`);
   for (const b of blocked) console.log(`rename: kept ${b}`);
   const gaps = Object.keys(SKIP).length + blocked.length > 0 ? ` - ${Object.keys(SKIP).length} path(s) not renamed, ${blocked.length} literal(s) kept, listed above` : "";
   console.log(`rename: z2ui5_ -> ${prefix} - ${walk(srcOut).length} file(s), 0 issues${gaps}`);
