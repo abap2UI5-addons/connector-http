@@ -134,6 +134,17 @@ data before the user repeats a posting. The time the consumer waits is the
 ICM default (`icm/server_port_<n>` `PROCTIMEOUT`, or the timeout of the SM59
 destination).
 
+`HTTP_CONNECTOR_ERROR - the source system answered without a status code`
+(status 502) means a response came back, but without a status line - look
+at what answers on the URL or the path prefix of the destination, and into
+the ICM trace (SMICM) of the consumer system.
+
+`CSRF validation failed - cross-origin POST rejected` (status 403) is the
+abap2UI5 CSRF check, which runs on the consumer node: the Origin or Referer of
+the POST does not match its host - typically a reverse proxy or web
+dispatcher in front of the consumer system that rewrites the host. See
+`c_check_csrf` in `Z2UI5_CL_HTTP_CON_HANDLER`.
+
 ## Development
 
 ```sh
