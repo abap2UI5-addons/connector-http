@@ -132,8 +132,12 @@ CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
 
     DATA ls_res TYPE ty_s_res.
 
-    DATA(lo_server) = z2ui5_cl_ui5_util_http=>factory( server ).
-    DATA(ls_req) = lo_server->get_req_info( ).
+    DATA lo_server TYPE REF TO z2ui5_cl_ui5_util_http.
+    DATA ls_req TYPE z2ui5_cl_ui5_util_http=>ty_s_http_req.
+    DATA temp13 TYPE z2ui5_if_client=>ty_t_name_value.
+    DATA ls_header LIKE LINE OF temp13.
+    lo_server = z2ui5_cl_ui5_util_http=>factory( server ).
+    ls_req = lo_server->get_req_info( ).
 
     IF ls_req-method = `POST`
        AND z2ui5_cl_ui5_http_handler=>_check_csrf_rejected(
@@ -142,9 +146,10 @@ CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
                referer = lo_server->get_header_field( `referer` )
                host    = lo_server->get_header_field( `host` ) ) = abap_true.
 
-      ls_res = VALUE #( body          = `CSRF validation failed - cross-origin POST rejected`
-                        status_code   = 403
-                        status_reason = `Forbidden` ).
+      CLEAR ls_res.
+      ls_res-body = `CSRF validation failed - cross-origin POST rejected`.
+      ls_res-status_code = 403.
+      ls_res-status_reason = `Forbidden`.
 
     ELSE.
 
@@ -158,17 +163,17 @@ CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
       " a response without a status line would go out as status 0, which the
       " browser reports as a network error without any readable reason
       IF ls_res-status_code IS INITIAL.
-        ls_res = VALUE #( body          = `HTTP_CONNECTOR_ERROR - the source system answered without a status code`
-                          status_code   = 502
-                          status_reason = `Bad Gateway` ).
+        CLEAR ls_res.
+        ls_res-body = `HTTP_CONNECTOR_ERROR - the source system answered without a status code`.
+        ls_res-status_code = 502.
+        ls_res-status_reason = `Bad Gateway`.
       ENDIF.
 
     ENDIF.
 
     lo_server->set_cdata( ls_res-body ).
-    LOOP AT get_header_fields( method      = ls_req-method
-                               status_code = ls_res-status_code
-                               t_params    = ls_req-t_params ) INTO DATA(ls_header).
+    temp13 = get_header_fields( method = ls_req-method status_code = ls_res-status_code t_params = ls_req-t_params ).
+    LOOP AT temp13 INTO ls_header.
       lo_server->set_header_field( n = ls_header-n
                                    v = ls_header-v ).
     ENDLOOP.
@@ -187,10 +192,12 @@ CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
     " set has the interface if_http_client but not cl_http_client, and
     " everything after the create goes through the interface.
     " A URL is used only without a destination
-    DATA(lv_class) = `CL_HTTP_CLIENT`.
+    DATA lv_class TYPE string.
+      DATA lv_url TYPE string.
+    lv_class = `CL_HTTP_CLIENT`.
     lv_destination = c_destination.
     IF lv_destination IS INITIAL OR lv_destination = `NONE`.
-      DATA(lv_url) = append_query( url   = c_url
+      lv_url = append_query( url   = c_url
                                    query = query ).
       CALL METHOD (lv_class)=>create_by_url
         EXPORTING
@@ -256,9 +263,10 @@ CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD append_query.
+    DATA lv_query TYPE string.
 
     result = url.
-    DATA(lv_query) = shift_left( val = query
+    lv_query = shift_left( val = query
                                  sub = `?` ).
     IF lv_query IS INITIAL.
       RETURN.
@@ -272,19 +280,21 @@ CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD read_body.
+    DATA lv_bytes TYPE xstring.
+    DATA lo_conv TYPE REF TO object.
+    DATA lv_encoding TYPE c LENGTH 20.
+    DATA lv_class TYPE string.
 
     IF to_lower( io_response->get_header_field( `content-type` ) ) CS `charset=`.
       result = io_response->get_cdata( ).
       RETURN.
     ENDIF.
 
-    DATA(lv_bytes) = io_response->get_data( ).
+    lv_bytes = io_response->get_data( ).
     " named dynamically for the reason call_source gives; bytes that are
     " not UTF-8 after all are left to the ICF
-    DATA lo_conv TYPE REF TO object.
-    DATA lv_encoding TYPE c LENGTH 20.
     lv_encoding = `UTF-8`.
-    DATA(lv_class) = `CL_ABAP_CONV_IN_CE`.
+    lv_class = `CL_ABAP_CONV_IN_CE`.
     TRY.
         CALL METHOD (lv_class)=>create
           EXPORTING
@@ -304,25 +314,42 @@ CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
 
   METHOD get_header_fields.
 
-    result = VALUE #( ( n = `content-type`
-                        v = get_content_type( method      = method
-                                              status_code = status_code
-                                              t_params    = t_params ) ) ).
+    DATA temp14 TYPE z2ui5_if_client=>ty_t_name_value.
+    DATA temp15 LIKE LINE OF temp14.
+      DATA temp16 TYPE z2ui5_if_client=>ty_s_name_value.
+      DATA temp17 TYPE z2ui5_if_client=>ty_s_name_value.
+      DATA temp18 TYPE z2ui5_if_client=>ty_s_name_value.
+      DATA temp19 TYPE z2ui5_if_client=>ty_s_name_value.
+    CLEAR temp14.
+    temp15-n = `content-type`.
+    temp15-v = get_content_type( method = method
+status_code = status_code
+t_params = t_params ).
+    INSERT temp15 INTO TABLE temp14.
+    result = temp14.
 
     " The cache policy of the framework, per verb: the page and the bundles
     " carry no user or app data and may be stored, but are revalidated (with
     " no ETag to send, a revalidation is a full GET). Everything else - the
     " roundtrip data, an error, a HEAD - is never stored.
     IF method = `GET` AND status_code < 300.
-      INSERT VALUE #( n = `cache-control`
-                      v = `private, no-cache` ) INTO TABLE result.
+      CLEAR temp16.
+      temp16-n = `cache-control`.
+      temp16-v = `private, no-cache`.
+      INSERT temp16 INTO TABLE result.
     ELSE.
-      INSERT VALUE #( n = `cache-control`
-                      v = `no-cache, no-store, must-revalidate` ) INTO TABLE result.
-      INSERT VALUE #( n = `Pragma`
-                      v = `no-cache` ) INTO TABLE result.
-      INSERT VALUE #( n = `Expires`
-                      v = `0` ) INTO TABLE result.
+      CLEAR temp17.
+      temp17-n = `cache-control`.
+      temp17-v = `no-cache, no-store, must-revalidate`.
+      INSERT temp17 INTO TABLE result.
+      CLEAR temp18.
+      temp18-n = `Pragma`.
+      temp18-v = `no-cache`.
+      INSERT temp18 INTO TABLE result.
+      CLEAR temp19.
+      temp19-n = `Expires`.
+      temp19-v = `0`.
+      INSERT temp19 INTO TABLE result.
     ENDIF.
 
     INSERT LINES OF get_security_headers( ) INTO TABLE result.
@@ -334,19 +361,33 @@ CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
     " the names come lower-cased from the query parser - the framework's own
     " check of the bundle parameter reads them the same way
     DATA lv_css TYPE abap_bool.
-    IF line_exists( t_params[ n = c_bundle_param v = c_bundle_cci ] ). "#EC CI_SORTSEQ
-      ASSIGN t_params[ n = c_bundle_name ] TO FIELD-SYMBOL(<ls_name>). "#EC CI_SORTSEQ
+    DATA temp20 LIKE sy-subrc.
+      FIELD-SYMBOLS <ls_name> TYPE z2ui5_if_client=>ty_s_name_value.
+    DATA temp21 TYPE string.
+    DATA temp1 LIKE sy-subrc.
+    READ TABLE t_params WITH KEY n = c_bundle_param v = c_bundle_cci TRANSPORTING NO FIELDS.
+    temp20 = sy-subrc.
+    IF temp20 = 0. "#EC CI_SORTSEQ
+      READ TABLE t_params WITH KEY n = c_bundle_name ASSIGNING <ls_name>. "#EC CI_SORTSEQ
       IF <ls_name> IS ASSIGNED AND <ls_name>-v CP `*.css`.
         lv_css = abap_true.
       ENDIF.
     ENDIF.
 
-    result = COND #( WHEN status_code >= 400 THEN `text/plain; charset=UTF-8`
-                     WHEN method <> `GET`    THEN `application/json; charset=UTF-8`
-                     WHEN lv_css = abap_true THEN `text/css; charset=UTF-8`
-                     WHEN line_exists( t_params[ n = c_bundle_param ] ) "#EC CI_SORTSEQ
-                                             THEN `application/javascript; charset=UTF-8`
-                     ELSE `text/html; charset=UTF-8` ).
+    READ TABLE t_params WITH KEY n = c_bundle_param TRANSPORTING NO FIELDS.
+    temp1 = sy-subrc.
+    IF status_code >= 400.
+      temp21 = `text/plain; charset=UTF-8`.
+    ELSEIF method <> `GET`.
+      temp21 = `application/json; charset=UTF-8`.
+    ELSEIF lv_css = abap_true.
+      temp21 = `text/css; charset=UTF-8`.
+    ELSEIF temp1 = 0.
+      temp21 = `application/javascript; charset=UTF-8`.
+    ELSE.
+      temp21 = `text/html; charset=UTF-8`.
+    ENDIF.
+    result = temp21.
 
   ENDMETHOD.
 
@@ -355,26 +396,41 @@ CLASS z2ui5_cl_http_con_handler IMPLEMENTATION.
     " the text of the HTTP client's last error (HTTP_COMMUNICATION_ERROR -
     " ..., cx_web_http_client_error) - CS ignores the case
     IF error_text CS `timeout` OR error_text CS `timed out` OR error_text CS `time out`.
-      result = VALUE #( body          = `HTTP_CONNECTOR_ERROR - the source system did not answer in time - ` &&
-                                        `the action may have been carried out there, check before you repeat it`
-                        status_code   = 504
-                        status_reason = `Gateway Timeout` ).
+      CLEAR result.
+      result-body = `HTTP_CONNECTOR_ERROR - the source system did not answer in time - ` &&
+`the action may have been carried out there, check before you repeat it`.
+      result-status_code = 504.
+      result-status_reason = `Gateway Timeout`.
     ELSE.
-      result = VALUE #( body          = `HTTP_CONNECTOR_ERROR - the source system could not be reached`
-                        status_code   = 502
-                        status_reason = `Bad Gateway` ).
+      CLEAR result.
+      result-body = `HTTP_CONNECTOR_ERROR - the source system could not be reached`.
+      result-status_code = 502.
+      result-status_reason = `Bad Gateway`.
     ENDIF.
 
   ENDMETHOD.
 
   METHOD get_security_headers.
 
-    result = VALUE #(
-        ( n = `X-Content-Type-Options`       v = `nosniff` )
-        ( n = `X-Frame-Options`              v = `SAMEORIGIN` )
-        ( n = `Referrer-Policy`              v = `strict-origin-when-cross-origin` )
-        ( n = `Permissions-Policy`           v = `geolocation=(self), microphone=(self), camera=(self), payment=(), usb=()` )
-        ( n = `Cross-Origin-Resource-Policy` v = `same-origin` ) ).
+    DATA temp22 TYPE z2ui5_if_client=>ty_t_name_value.
+    DATA temp23 LIKE LINE OF temp22.
+    CLEAR temp22.
+    temp23-n = `X-Content-Type-Options`.
+    temp23-v = `nosniff`.
+    INSERT temp23 INTO TABLE temp22.
+    temp23-n = `X-Frame-Options`.
+    temp23-v = `SAMEORIGIN`.
+    INSERT temp23 INTO TABLE temp22.
+    temp23-n = `Referrer-Policy`.
+    temp23-v = `strict-origin-when-cross-origin`.
+    INSERT temp23 INTO TABLE temp22.
+    temp23-n = `Permissions-Policy`.
+    temp23-v = `geolocation=(self), microphone=(self), camera=(self), payment=(), usb=()`.
+    INSERT temp23 INTO TABLE temp22.
+    temp23-n = `Cross-Origin-Resource-Policy`.
+    temp23-v = `same-origin`.
+    INSERT temp23 INTO TABLE temp22.
+    result = temp22.
 
   ENDMETHOD.
 
